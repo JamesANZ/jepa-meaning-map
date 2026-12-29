@@ -2,6 +2,10 @@
 
 A hands-on way to learn what a JEPA is. Type a sentence or add a picture, watch an AI model place it on a map by meaning, and find out where that model is clever and where it falls over.
 
+[![Watch the demo video](docs/demo/thumbnail.jpg)](https://jamesanz.github.io/jepa-meaning-map/demo/meaning-map-demo.mp4)
+
+**[Try it live](https://jamesanz.github.io/jepa-meaning-map/)** or [watch the three-minute demo](https://jamesanz.github.io/jepa-meaning-map/demo/meaning-map-demo.mp4).
+
 Everything runs in your browser. There's nothing to install, and no account or API key is needed.
 
 ## Why this exists
