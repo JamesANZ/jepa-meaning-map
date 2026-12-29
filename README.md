@@ -1,39 +1,69 @@
-# Meaning Map
+# JEPA Meaning Map
 
-See how a JEPA understands sentences. Type one, watch it land near others with a similar meaning, and try to fool the model. Everything runs in the browser.
+A hands-on way to learn what a JEPA is. Type a sentence, watch an AI model place it on a map by meaning, and find out where that model is clever and where it falls over.
 
-## Run it
+Everything runs in your browser. There's nothing to install, and no account or API key is needed.
+
+## Why this exists
+
+Most people have met AI through chatbots, which learn by predicting the next word. JEPAs (Joint Embedding Predictive Architectures) are a different idea, championed by Yann LeCun: predict the _meaning_ of what's missing, not the exact words or pixels.
+
+That's hard to picture from a paper. So this project lets you poke at a real one, make a guess, see its answer and work out why.
+
+## What you'll learn
+
+- **How a computer can hold meaning.** Each sentence becomes 768 numbers, called an embedding. Similar meanings get similar numbers.
+- **How a JEPA differs from an LLM.** Both capture meaning, but a JEPA can't write a word. It only compares.
+- **Where it gets fooled.** This one spots rewordings well, but barely notices "not".
+- **Where JEPAs are useful,** and when to reach for something else.
+
+## What's inside
+
+- **The map.** Every dot is a sentence. Close dots mean similar things. Add your own and watch them land.
+- **Five experiments.** Guess what the JEPA will say, then see its score.
+- **A look under the hood.** Follow your sentence as it's split up, turned into numbers, compared and placed.
+- **Jepper.** A silly guide who explains the scores. He reads from a script, or chats properly if you paste in your own LLM key.
+- **Short explanations** of the ideas, with links to the papers.
+
+## Real results from this model
+
+A score of 1 means identical. Around 0 means unrelated.
+
+| Sentences                                                                 | Score | What it shows                           |
+| ------------------------------------------------------------------------- | ----- | --------------------------------------- |
+| "A chef slices vegetables in a kitchen." / "A cook is cutting up greens." | 0.67  | It matches meaning without shared words |
+| "The cat sat on the mat." / "The cat did not sit on the mat."             | 0.94  | It barely notices "not"                 |
+| "The dog chased the ball." / "The ball chased the dog."                   | 0.98  | It misses who did what                  |
+
+These are examples, not a benchmark. Ordinary embedding models can match rewordings too, so nothing here shows that a JEPA is better.
+
+## Run it yourself
 
 ```
 bash start.sh
 ```
 
-The first run downloads the JEPA and converts it for browsers. After that it opens straight away. Needs Python 3.10 or newer.
+This opens the page on your computer. If the model files are missing, it downloads and converts them first, which needs Python 3.10 or newer.
 
-## Publish it on GitHub Pages
+To publish your own copy, push the repo, then open **Settings > Pages** and deploy from your main branch and the **/docs** folder. Visitors download the 110 MB model only if they choose to type their own sentences.
 
-1. Run `bash start.sh` once, so `docs/model/` and `docs/data.js` exist.
-2. Commit and push everything, including those files. The model is about 110 MB, split into pieces under GitHub's 100 MB file limit.
-3. On GitHub, open **Settings > Pages**, choose **Deploy from a branch**, then your branch and the **/docs** folder.
+## Privacy
 
-Visitors only download the model if they press "Wake the JEPA". GitHub Pages has a soft limit of 100 GB of traffic a month, which is roughly 800 first-time wake-ups.
+Sentences you type on the map stay on your device. If you add an LLM key, your chat messages and the sentences on the map go to the provider you choose. The key stays in the tab's memory and is never saved. Never commit a key to this repo.
 
-## Never put an LLM key in this code
+## How the code fits together
 
-The site is public, so anyone could take it. Jepper works from a script by default, and visitors can paste their own key, which stays in their tab's memory.
-
-## What's where
-
-| File                           | Job                                                                               |
-| ------------------------------ | --------------------------------------------------------------------------------- |
-| `docs/index.html`, `style.css` | The page and the explanations                                                     |
-| `docs/app.js`                  | Buttons, typing, drawing                                                          |
-| `docs/map.js`                  | The maths: similarity, and turning scores into a map                              |
-| `docs/worker.js`               | Runs the JEPA in the browser                                                      |
-| `docs/jepper.js`               | Jepper's script, and the optional LLM                                             |
-| `docs/sentences.json`          | Starter sentences and experiments. Edit it, then run `.venv/bin/python export.py` |
-| `export.py`                    | Converts and shrinks the model, and checks it still agrees with the original      |
+| File                                  | Job                                                                |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| `docs/worker.js`                      | Runs the JEPA in the browser                                       |
+| `docs/map.js`                         | The maths: comparing sentences and placing them on the map         |
+| `docs/app.js`                         | The page's buttons, typing and drawing                             |
+| `docs/jepper.js`, `docs/providers.js` | Jepper, and the LLMs he can use                                    |
+| `docs/sentences.json`                 | The starter sentences and experiments                              |
+| `export.py`                           | Shrinks the original model for browsers and checks it still agrees |
+| `jepa-text.md`                        | A commented Python walkthrough of the same idea                    |
+| `same_same.py`                        | A separate rewording game, also judged by the JEPA                 |
 
 ## Credits
 
-Model: the "wiki" text encoder from [platonic-search-photo](https://huggingface.co/galilai-group/platonic-search-photo) (MIT). Browser libraries are listed in `docs/lib/LICENSES.txt`.
+The model is the "wiki" text encoder from [platonic-search-photo](https://huggingface.co/galilai-group/platonic-search-photo) (MIT), described in [Platonic Reasoning](https://arxiv.org/abs/2611.41696) by Randall Balestriero and Yann LeCun. Its licence is in `docs/model/LICENSE`, and the browser libraries are listed in `docs/lib/LICENSES.txt`.
