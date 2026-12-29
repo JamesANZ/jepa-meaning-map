@@ -1,4 +1,4 @@
-# Only needed once, to convert the model. The website itself needs none of this.
+# Only needed once, to convert the models. The website itself needs none of this.
 torch
 transformers
 safetensors
@@ -7,3 +7,8 @@ numpy
 onnx
 onnxruntime
 onnxscript
+pillow
+torchvision
+timm
+einops
+certifi

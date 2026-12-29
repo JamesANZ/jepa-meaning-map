@@ -21,34 +21,66 @@
       <main id="left">
         <header>
           <h1>Meaning Map</h1>
-          <p>
+          <div id="modes" role="group" aria-label="What to map">
+            <button id="tosentences" aria-pressed="true">Sentences</button
+            ><button id="topictures" aria-pressed="false">Pictures</button>
+          </div>
+        </header>
+        <div id="sentences" class="pane">
+          <p class="intro">
             Each dot is a sentence, placed by an AI model called a JEPA. Close
             together means similar. The colours are our own labels, which the
             model never saw. <a href="#learn">How it works</a>
           </p>
-        </header>
-        <svg id="map" role="group" aria-label="Map of sentences"></svg>
-        <div id="readout" aria-live="polite"></div>
-        <div id="tries">
-          <button id="clear" class="quiet">Clear my dots</button>
+          <svg id="map" role="group" aria-label="Map of sentences"></svg>
+          <div id="readout" aria-live="polite"></div>
+          <div id="tries">
+            <button id="clear" class="quiet">Clear my dots</button>
+          </div>
+          <div id="asleep">
+            <button id="wake" class="main">Wake the JEPA</button>
+            <p id="wakenote">
+              Then you can type your own sentences. It runs in your browser, and
+              downloads once.
+            </p>
+          </div>
+          <form id="add" hidden>
+            <label class="sr" for="text">Your sentence</label>
+            <input
+              id="text"
+              maxlength="300"
+              autocomplete="off"
+              placeholder="Type a sentence and watch where it goes"
+            />
+            <button class="main">Pin it</button>
+          </form>
         </div>
-        <div id="asleep">
-          <button id="wake" class="main">Wake the JEPA</button>
-          <p id="wakenote">
-            Then you can type your own sentences. It runs in your browser, and
-            downloads once.
+        <div id="pictures" class="pane" hidden>
+          <p class="intro">
+            A different JEPA places these pictures by what it sees. Click one to
+            find its closest matches, then click another to compare the two.
+            <a href="#learn">How it works</a>
           </p>
+          <svg id="picmap" role="group" aria-label="Map of pictures"></svg>
+          <div id="picreadout" class="readout" aria-live="polite"></div>
+          <div id="pictries" class="tries">
+            <button id="picclear" class="quiet">Clear my pictures</button>
+          </div>
+          <div class="wakerow">
+            <button id="picwake" class="main">Wake the picture JEPA</button>
+            <label id="picadd" hidden
+              >Add pictures<input
+                id="picfile"
+                type="file"
+                accept="image/*"
+                multiple
+            /></label>
+            <p id="picnote">
+              Then you can add your own. They never leave your device, and the
+              model downloads once.
+            </p>
+          </div>
         </div>
-        <form id="add" hidden>
-          <label class="sr" for="text">Your sentence</label>
-          <input
-            id="text"
-            maxlength="300"
-            autocomplete="off"
-            placeholder="Type a sentence and watch where it goes"
-          />
-          <button class="main">Pin it</button>
-        </form>
       </main>
       <section id="right" aria-label="Chat with Jepper">
         <header>
@@ -96,16 +128,18 @@
             <p>
               Paste your own LLM key and Jepper will chat properly. The key
               stays in this tab's memory and disappears when you close or reload
-              it. Your messages and the sentences on the map go straight to the
-              provider, who may charge you.
+              it. Your messages, the sentences on the map, and your picture
+              names and scores go straight to the provider, who may charge you.
+              The pictures themselves are never sent.
             </p>
             <label
               >Provider
-              <select id="provider">
-                <option value="claude">Claude</option>
-                <option value="other">Other (OpenAI-style API)</option>
-              </select></label
-            >
+              <select id="provider"></select
+            ></label>
+            <p id="hint" hidden>
+              This uses the international service. If your key is from the
+              mainland China site, pick "Something else" and enter its address.
+            </p>
             <label id="urlrow" hidden
               >API address
               <input
@@ -113,13 +147,13 @@
                 type="url"
                 placeholder="https://provider.example/v1"
             /></label>
-            <label
+            <label id="pickrow"
               >Model
-              <input
-                id="model"
-                value="claude-haiku-5-5"
-                autocomplete="off"
-                spellcheck="false"
+              <select id="pick"></select
+            ></label>
+            <label id="modelrow" hidden
+              >Model name
+              <input id="model" autocomplete="off" spellcheck="false"
             /></label>
             <label
               >Key <input id="key" type="password" autocomplete="off"
@@ -144,19 +178,22 @@
 
     <article id="learn">
       <h2>What just happened</h2>
-      <p>This follows whichever sentences you looked at last.</p>
+      <p>This follows whichever sentences or pictures you looked at last.</p>
       <ol>
         <li>
-          <h3>The sentence is chopped up</h3>
-          <p>Models read pieces of text called tokens, not whole sentences.</p>
+          <h3 id="choptitle">The sentence is chopped up</h3>
+          <p id="chopnote">
+            Models read pieces of text called tokens, not whole sentences.
+          </p>
           <div id="tokens"></div>
         </li>
         <li>
           <h3>The JEPA turns it into numbers</h3>
           <p>
-            Every sentence becomes the same number of values, 768 in this model.
-            That list is its embedding. Pink is positive, navy is negative. No
-            single stripe means “cat”; the meaning is in the whole pattern.
+            Every <span id="thing">sentence</span> becomes the same number of
+            values, 768 in this model. That list is its embedding. Pink is
+            positive, navy is negative. No single stripe means “cat”; the
+            meaning is in the whole pattern.
           </p>
           <div id="numbers"></div>
         </li>
@@ -226,6 +263,18 @@
         rule called SIGReg, which keeps the embeddings spread out.
       </p>
 
+      <h2>Pictures work the same way</h2>
+      <p>
+        The Pictures tab uses
+        <a href="https://arxiv.org/abs/2603.14482">V-JEPA 2.1</a>, a JEPA from
+        Meta that learned from images and video. It learns by predicting
+        embeddings, not pixels.
+      </p>
+      <p>
+        Sentences and pictures get separate maps because two different models
+        made their numbers. A 0.5 on one map doesn't mean the same as a 0.5 on
+        the other, and you can't compare a sentence with a picture here.
+      </p>
       <h2>Where JEPAs are useful</h2>
       <dl>
         <dt>Understanding images</dt>
@@ -242,7 +291,7 @@
         </dd>
         <dt>Searching by meaning</dt>
         <dd>
-          The model on this page was built to
+          The sentence model on this page was built to
           <a href="https://huggingface.co/galilai-group/platonic-search-photo"
             >search photos using text</a
           >, though it learned from text alone.
@@ -264,29 +313,39 @@
       <ul>
         <li>Around 0 means unrelated. It doesn't mean opposite.</li>
         <li>
-          There's no universal pass mark. In one small test of this model,
-          rewordings scored about 0.7 and unrelated sentences 0.12 or less.
+          There's no universal pass mark. With the sentence model, good
+          rewordings score around 0.7. The starter sentences from different
+          groups average about 0.14, but a few pairs reach nearly 0.6.
         </li>
-        <li>A score tells you that two sentences are close, not why.</li>
+        <li>A score tells you that two things are close, not why.</li>
       </ul>
 
       <footer>
         <p>
-          The model is the “wiki” text encoder from
+          The sentence model is the “wiki” text encoder from
           <a href="https://huggingface.co/galilai-group/platonic-search-photo"
             >platonic-search-photo</a
           >
           (MIT licence), described in
           <a href="https://arxiv.org/abs/2611.41696">Platonic Reasoning</a> by
-          Randall Balestriero and Yann LeCun. It's compressed here to run in a
-          browser, so scores can differ slightly from the original. Jepper is
-          not affiliated with anyone.
+          Randall Balestriero and Yann LeCun. Both models are compressed to run
+          in a browser, so scores can differ slightly from the originals. The
+          picture model is
+          <a href="https://github.com/facebookresearch/vjepa2"
+            >V-JEPA 2.1 ViT-B</a
+          >
+          from Meta (MIT licence), and the starter pictures are
+          <a href="pictures/CREDITS.txt">openly licensed</a>. Jepper is not
+          affiliated with anyone.
         </p>
       </footer>
     </article>
     <script src="data.js"></script>
     <script src="map.js"></script>
+    <script src="picture-data.js"></script>
+    <script src="providers.js"></script>
     <script src="jepper.js"></script>
     <script src="app.js"></script>
+    <script src="pictures.js"></script>
   </body>
 </html>

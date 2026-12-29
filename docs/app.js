@@ -10,7 +10,7 @@ const COLOURS = [
   ],
   MINE = "#c81e5b";
 const TWINS = 0.6,
-  STRANGERS = 0.12; // from one small real test: paraphrases ~0.7, unrelated 0.12 or less
+  STRANGERS = 0.3; // judged by eye from this model's real scores, not official limits
 const MAX_MINE = 40;
 const data = window.JEPA_DATA,
   fromFile = location.protocol === "file:";
@@ -137,15 +137,13 @@ async function place(texts) {
   });
   const pairs = [];
   texts.forEach((a, i) =>
-    texts
-      .slice(i + 1)
-      .forEach((b, j) =>
-        pairs.push({
-          a,
-          b,
-          score: round(similarity(vectors[i], vectors[i + 1 + j])),
-        }),
-      ),
+    texts.slice(i + 1).forEach((b, j) =>
+      pairs.push({
+        a,
+        b,
+        score: round(similarity(vectors[i], vectors[i + 1 + j])),
+      }),
+    ),
   );
   return {
     sentences: texts.map((text, i) => ({
@@ -415,7 +413,45 @@ function experiment(e, button) {
 }
 
 /* ---------- "What just happened": the real numbers ---------- */
+const LESSON = {
+  sentences: [
+    "The sentence is chopped up",
+    "Models read pieces of text called tokens, not whole sentences.",
+    "sentence",
+  ],
+  pictures: [
+    "The picture is chopped up",
+    "The model reads a picture as a grid of small square patches, 14 across and 14 down.",
+    "picture",
+  ],
+};
+function lesson(kind) {
+  const [title, note, thing] = LESSON[kind];
+  $("choptitle").textContent = title;
+  $("chopnote").textContent = note;
+  $("thing").textContent = thing;
+}
+function strip(vector, label) {
+  const c = html("canvas"),
+    n = vector.length;
+  c.width = n;
+  c.height = 1;
+  c.setAttribute("role", "img");
+  c.setAttribute("aria-label", `${n} numbers for: ${label}`);
+  const g = c.getContext("2d"),
+    px = g.createImageData(n, 1),
+    top = 2.5 / Math.sqrt(n);
+  vector.forEach((v, i) => {
+    const s = Math.min(1, Math.abs(v) / top),
+      to = v < 0 ? [21, 49, 75] : [200, 30, 91];
+    to.forEach((q, j) => (px.data[i * 4 + j] = 251 + (q - 251) * s));
+    px.data[i * 4 + 3] = 255;
+  });
+  g.putImageData(px, 0, 0);
+  return c;
+}
 function inside(texts) {
+  lesson("sentences");
   const items = texts.map((t) => [t, known.get(t)]).filter(([, k]) => k);
   $("tokens").replaceChildren(
     ...items.map(([, k]) => {
@@ -424,27 +460,7 @@ function inside(texts) {
       return d;
     }),
   );
-  $("numbers").replaceChildren(
-    ...items.map(([t, k]) => {
-      const c = html("canvas"),
-        n = k.vector.length;
-      c.width = n;
-      c.height = 1;
-      c.setAttribute("role", "img");
-      c.setAttribute("aria-label", `${n} numbers for: ${t}`);
-      const g = c.getContext("2d"),
-        px = g.createImageData(n, 1),
-        top = 2.5 / Math.sqrt(n);
-      k.vector.forEach((v, i) => {
-        const s = Math.min(1, Math.abs(v) / top),
-          to = v < 0 ? [21, 49, 75] : [200, 30, 91];
-        to.forEach((q, j) => (px.data[i * 4 + j] = 251 + (q - 251) * s));
-        px.data[i * 4 + 3] = 255;
-      });
-      g.putImageData(px, 0, 0);
-      return c;
-    }),
-  );
+  $("numbers").replaceChildren(...items.map(([t, k]) => strip(k.vector, t)));
   $("compare").textContent =
     items.length > 1
       ? `Line the two strips up, multiply each pair of numbers and add it all together. These two score ${similarity(items[0][1].vector, items[1][1].vector).toFixed(2)}.`
@@ -512,14 +528,24 @@ const ASKS = [
 ];
 let history = [],
   busy = false;
+const keys = {}; // one per provider, in memory only, so a key never goes to the wrong company
+let provider = "claude";
+for (const id in PROVIDERS)
+  $("provider").add(new Option(PROVIDERS[id].name, id));
 function llm() {
+  const p = PROVIDERS[provider],
+    picked = $("pick").value;
   const key = $("key").value.trim(),
-    claude = $("provider").value === "claude",
-    model = $("model").value.trim(),
-    url = $("url").value.trim();
-  return key && model && (claude || url)
-    ? { kind: claude ? "claude" : "other", key, model, url }
-    : null;
+    model = picked || $("model").value.trim(),
+    url = p.url || $("url").value.trim();
+  if (!key || !model || (provider !== "claude" && !url)) return null;
+  return {
+    kind: provider === "claude" ? "claude" : "other",
+    key,
+    model,
+    url,
+    extra: p.extra,
+  };
 }
 function status() {
   const l = llm();
@@ -527,13 +553,29 @@ function status() {
     ? `Words by ${l.model}. Scores by the JEPA.`
     : "Reading from a script. Scores by the JEPA.";
 }
-$("provider").onchange = () => {
-  const c = $("provider").value === "claude";
-  $("urlrow").hidden = c;
-  $("model").value = c ? "claude-haiku-5-5" : "";
-  $("key").value = "";
+function showModel() {
+  $("modelrow").hidden = !!$("pick").value;
   status();
+}
+function showProvider() {
+  const p = PROVIDERS[provider];
+  $("pick").replaceChildren(
+    ...p.models.map((m) => new Option(m, m)),
+    new Option("Another model…", ""),
+  );
+  $("pickrow").hidden = !p.models.length;
+  $("urlrow").hidden = provider !== "other";
+  $("hint").hidden = !p.global;
+  $("model").value = "";
+  $("key").value = keys[provider] || "";
+  showModel();
+}
+$("provider").onchange = () => {
+  keys[provider] = $("key").value;
+  provider = $("provider").value;
+  showProvider();
 };
+$("pick").onchange = showModel;
 for (const id of ["key", "model", "url"]) $(id).oninput = status;
 $("settings").onsubmit = (e) => {
   e.preventDefault();
@@ -573,8 +615,9 @@ async function send(text) {
           [...history.slice(-10), { role: "user", content: text }],
           points.map((p) => p.text),
           askJepa,
+          pictureNote(),
         )
-      : await jepperScripted(text, askJepa);
+      : pictureRemark(text) || (await jepperScripted(text, askJepa));
     const pairs = seen.flatMap((r) => r.pairs);
     if (pairs.length) {
       const proof = html("div", "proof", "Scores straight from the JEPA:");
@@ -664,4 +707,4 @@ if (!data) {
     "Ahoy! I'm Jepper. I can't tell what sentences mean on my own, so I pester the JEPA and tell you what it said. Put two sentences in \"quotes\" and I'll compare them.",
   );
 }
-status();
+showProvider();

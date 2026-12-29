@@ -27,7 +27,7 @@ Rules:
 - You are a separate LLM. You cannot see meaning scores yourself. Call ask_jepa to get them, and never invent, guess or adjust a score.
 - Quote the score, then say in plain words what it suggests.
 - Say so when the JEPA gets it wrong. Those moments teach the most. Negation and things you can't photograph are likely weak spots, but check instead of assuming.
-- Rough guide, from one small test: paraphrases scored about 0.7, unrelated sentences 0.12 or less. Around 0 means unrelated, not opposite.
+- Rough guide for this model: good paraphrases score about 0.7. Sentences on different topics average about 0.14, but a few reach nearly 0.6. Around 0 means unrelated, not opposite.
 - The scores tell you WHAT the JEPA finds similar, not WHY. Call any reason your guess.
 - The 2D map is a flattened sketch. If it disagrees with a score, trust the score.
 - If asked how it works: a JEPA learns by predicting the embedding of one view of something from another view, instead of predicting exact words. LLMs capture meaning too, but learn it by predicting the next token.
@@ -60,6 +60,7 @@ async function callLLM(llm, system, messages) {
         ],
       }
     : {
+        ...llm.extra,
         model: llm.model,
         messages: [{ role: "system", content: system }, ...messages],
         tools: [
@@ -82,18 +83,28 @@ async function callLLM(llm, system, messages) {
     });
   } catch {
     throw Error(
-      "Couldn't reach the LLM. Check your connection. Some providers also block calls from web pages.",
+      "Couldn't reach the LLM. Check your connection. If that's fine, this provider may be blocking calls from web pages. OpenRouter offers many of the same models.",
     );
   }
-  if (!r.ok)
+  if (!r.ok) {
+    let why = "";
+    try {
+      const e = await r.json();
+      why = (Array.isArray(e) ? e[0] : e).error?.message || e.message || "";
+    } catch {
+      /* no details given */
+    }
     throw Error(
       `The LLM service returned error ${r.status}. ` +
         ({
           401: "Check your key.",
+          403: "Your key may not have access.",
           404: "Check the model name.",
           429: "You hit a rate or spending limit.",
-        }[r.status] || "Try again in a moment."),
+        }[r.status] || "") +
+        (why ? ` It said: ${String(why).slice(0, 240)}` : ""),
     );
+  }
   const data = await r.json();
   if (claude)
     return {
@@ -121,8 +132,8 @@ async function callLLM(llm, system, messages) {
 }
 
 // askJepa(sentences) is supplied by the page. It returns real scores.
-async function jepperWithLLM(llm, history, onMap, askJepa) {
-  const system = JEPPER_PROMPT + JSON.stringify(onMap),
+async function jepperWithLLM(llm, history, onMap, askJepa, pictureNote) {
+  const system = JEPPER_PROMPT + JSON.stringify(onMap) + pictureNote,
     messages = [...history];
   let text = "";
   for (let turn = 0; turn < 4; turn++) {
@@ -179,10 +190,10 @@ async function jepperScripted(text, askJepa) {
       n = s.toFixed(2);
     if (s >= 0.6)
       return `${n}! The JEPA thinks those are practically twins. If you disagree, congratulations, you just fooled a neural network.`;
-    if (s > 0.12)
+    if (s > 0.3)
       return `${n}. Cousins, then. The JEPA sees a family resemblance, but it wouldn't mix them up at a wedding.`;
     return `${n}. Total strangers, says the JEPA. That means unrelated, by the way, not opposite.`;
   }
   const best = found.sentences[0].nearest[0];
-  return `I dropped that on the map. Its closest neighbour is “${best.text}”, scoring ${best.score.toFixed(2)}. ${best.score >= 0.6 ? "Cosy!" : best.score > 0.25 ? "They nod to each other over the fence." : "So it's basically camping alone."}`;
+  return `I dropped that on the map. Its closest neighbour is “${best.text}”, scoring ${best.score.toFixed(2)}. ${best.score >= 0.6 ? "Cosy!" : best.score > 0.3 ? "They nod to each other over the fence." : "So it's basically camping alone."}`;
 }

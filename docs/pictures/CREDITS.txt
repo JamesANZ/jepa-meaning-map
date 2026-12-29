@@ -1,0 +1,10 @@
+All pictures come from the scikit-image sample data. They were cropped and resized,
+and some were mirrored, zoomed or turned grey.
+
+Cat          Chelsea, by Stefan van der Walt. CC0.
+Coffee       Pikolo Espresso Bar, by Rachel Michetti. CC0.
+Rocket       DSCOVR launch, by SpaceX. Public domain.
+Astronaut    Eileen Collins, by NASA. Public domain.
+Deep space   Hubble eXtreme Deep Field, by NASA. Public domain.
+Old coins    Brooklyn Museum Collection. No known copyright restrictions.
+Brick wall   CC0Textures. CC0.

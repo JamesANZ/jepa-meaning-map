@@ -1,0 +1,12 @@
+[
+  { "file": "cat.jpg", "name": "Cat" },
+  { "file": "cat-mirrored.jpg", "name": "Cat, mirrored" },
+  { "file": "cat-grey.jpg", "name": "Cat, no colour" },
+  { "file": "coffee.jpg", "name": "Coffee" },
+  { "file": "coffee-close.jpg", "name": "Coffee, close up" },
+  { "file": "rocket.jpg", "name": "Rocket" },
+  { "file": "astronaut.jpg", "name": "Astronaut" },
+  { "file": "deep-space.jpg", "name": "Deep space" },
+  { "file": "coins.jpg", "name": "Old coins" },
+  { "file": "brick-wall.jpg", "name": "Brick wall" }
+]
