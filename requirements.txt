@@ -1,0 +1,9 @@
+# Only needed once, to convert the model. The website itself needs none of this.
+torch
+transformers
+safetensors
+huggingface_hub
+numpy
+onnx
+onnxruntime
+onnxscript

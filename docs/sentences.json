@@ -1,0 +1,78 @@
+{
+  "groups": {
+    "Cats": [
+      "The cat sat on the mat.",
+      "A feline rested on the rug.",
+      "A kitten naps on a cushion.",
+      "Two cats doze in the sun."
+    ],
+    "Bikes": [
+      "A man is riding a bike down the road.",
+      "A cyclist pedals along the street.",
+      "A woman cycles through the city.",
+      "Racers on bicycles speed past a crowd."
+    ],
+    "Beach": [
+      "Children build a sandcastle by the sea.",
+      "A family relaxes on the sand.",
+      "Waves roll onto an empty beach.",
+      "Surfers carry their boards to the water."
+    ],
+    "Food": [
+      "A chef slices vegetables in a kitchen.",
+      "Someone is chopping carrots for dinner.",
+      "Friends share a pizza at a table.",
+      "A bowl of hot soup sits on the counter."
+    ],
+    "Snow": [
+      "Skiers race down a snowy mountain.",
+      "A child makes a snowman in the garden.",
+      "Snow covers the roofs of the village.",
+      "A car is stuck in a deep snowdrift."
+    ],
+    "Music": [
+      "A man plays guitar on a stage.",
+      "A band performs for a cheering crowd.",
+      "A girl practises the violin at home.",
+      "A pianist plays in a quiet hall."
+    ]
+  },
+  "experiments": [
+    {
+      "label": "Say it another way",
+      "same": true,
+      "pair": [
+        "A chef slices vegetables in a kitchen.",
+        "A cook is cutting up greens."
+      ],
+      "lesson": "Almost no words in common, same scene. A keyword search would miss this."
+    },
+    {
+      "label": "Swap one letter",
+      "same": false,
+      "pair": ["The cat sat on the mat.", "The cat sat on the map."],
+      "lesson": "One letter changes, and so does the picture. Spelling is close, meaning less so."
+    },
+    {
+      "label": "Add a not",
+      "same": false,
+      "pair": ["The cat sat on the mat.", "The cat did not sit on the mat."],
+      "lesson": "Opposite claims about the same scene. Embeddings often struggle with negation."
+    },
+    {
+      "label": "Flip who did it",
+      "same": false,
+      "pair": ["The dog chased the ball.", "The ball chased the dog."],
+      "lesson": "The same words in a new order, but now the ball is doing the chasing."
+    },
+    {
+      "label": "Leave the photo album",
+      "same": true,
+      "pair": [
+        "Interest rates rose again this quarter.",
+        "Borrowing money got more expensive."
+      ],
+      "lesson": "This model learned from imagined photos. You can't photograph an interest rate."
+    }
+  ]
+}

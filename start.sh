@@ -1,0 +1,20 @@
+#!/bin/bash
+# First run: sets up Python tools and converts the JEPA (a few minutes, big download).
+# After that: just opens the page. Use a different Python with:  PYTHON=python3.12 bash start.sh
+set -e
+cd "$(dirname "$0")"
+PYTHON="${PYTHON:-python3}"
+
+if [ ! -f docs/data.js ] || [ ! -f docs/model/manifest.json ]; then
+  "$PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 10))' || {
+    echo "This needs Python 3.10 or newer. You have $("$PYTHON" --version)."; exit 1; }
+  [ -d .venv ] || "$PYTHON" -m venv .venv
+  echo "Installing tools..."
+  .venv/bin/python -m pip install -q -r requirements.txt
+  .venv/bin/python export.py "$@"
+fi
+
+PORT="${PORT:-8000}"
+echo "Open http://127.0.0.1:$PORT   (Ctrl+C to stop)"
+if command -v open >/dev/null; then (sleep 1; open "http://127.0.0.1:$PORT") & fi
+"$PYTHON" -m http.server "$PORT" --bind 127.0.0.1 -d docs >/dev/null 2>&1

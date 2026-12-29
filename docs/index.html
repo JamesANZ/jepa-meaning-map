@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'"
+    />
+    <title>Meaning Map: see how a JEPA understands sentences</title>
+    <meta
+      name="description"
+      content="Type a sentence and watch a JEPA place it by meaning. A hands-on way to learn what JEPAs are, how they differ from LLMs, and where they get fooled."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="tool">
+      <main id="left">
+        <header>
+          <h1>Meaning Map</h1>
+          <p>
+            Each dot is a sentence, placed by an AI model called a JEPA. Close
+            together means similar. The colours are our own labels, which the
+            model never saw. <a href="#learn">How it works</a>
+          </p>
+        </header>
+        <svg id="map" role="group" aria-label="Map of sentences"></svg>
+        <div id="readout" aria-live="polite"></div>
+        <div id="tries">
+          <button id="clear" class="quiet">Clear my dots</button>
+        </div>
+        <div id="asleep">
+          <button id="wake" class="main">Wake the JEPA</button>
+          <p id="wakenote">
+            Then you can type your own sentences. It runs in your browser, and
+            downloads once.
+          </p>
+        </div>
+        <form id="add" hidden>
+          <label class="sr" for="text">Your sentence</label>
+          <input
+            id="text"
+            maxlength="300"
+            autocomplete="off"
+            placeholder="Type a sentence and watch where it goes"
+          />
+          <button class="main">Pin it</button>
+        </form>
+      </main>
+      <section id="right" aria-label="Chat with Jepper">
+        <header>
+          <svg id="face" viewBox="0 0 56 56" aria-hidden="true">
+            <path
+              d="M28 3C41 3 51 13 51 26c0 12-9 16-23 27C14 42 5 38 5 26 5 13 15 3 28 3Z"
+              fill="#ffd34d"
+              stroke="#15314b"
+              stroke-width="2.5"
+            />
+            <circle
+              cx="19"
+              cy="23"
+              r="7"
+              fill="#fff"
+              stroke="#15314b"
+              stroke-width="2"
+            />
+            <circle
+              cx="37"
+              cy="21"
+              r="9"
+              fill="#fff"
+              stroke="#15314b"
+              stroke-width="2"
+            />
+            <circle cx="21" cy="24" r="3" fill="#15314b" />
+            <circle cx="34" cy="23" r="3.5" fill="#15314b" />
+            <path
+              d="M19 36q9 7 18-2"
+              fill="none"
+              stroke="#15314b"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            />
+          </svg>
+          <div>
+            <h2>Jepper</h2>
+            <p id="status"></p>
+          </div>
+        </header>
+        <details id="brain">
+          <summary>Give Jepper a real brain</summary>
+          <form id="settings">
+            <p>
+              Paste your own LLM key and Jepper will chat properly. The key
+              stays in this tab's memory and disappears when you close or reload
+              it. Your messages and the sentences on the map go straight to the
+              provider, who may charge you.
+            </p>
+            <label
+              >Provider
+              <select id="provider">
+                <option value="claude">Claude</option>
+                <option value="other">Other (OpenAI-style API)</option>
+              </select></label
+            >
+            <label id="urlrow" hidden
+              >API address
+              <input
+                id="url"
+                type="url"
+                placeholder="https://provider.example/v1"
+            /></label>
+            <label
+              >Model
+              <input
+                id="model"
+                value="claude-haiku-5-5"
+                autocomplete="off"
+                spellcheck="false"
+            /></label>
+            <label
+              >Key <input id="key" type="password" autocomplete="off"
+            /></label>
+            <button class="main">Use this key</button>
+          </form>
+        </details>
+        <div id="log" aria-live="polite"></div>
+        <div id="asks"></div>
+        <form id="say">
+          <label class="sr" for="message">Message Jepper</label>
+          <input
+            id="message"
+            maxlength="2000"
+            autocomplete="off"
+            placeholder="Ask Jepper to compare something"
+          />
+          <button class="main">Send</button>
+        </form>
+      </section>
+    </div>
+
+    <article id="learn">
+      <h2>What just happened</h2>
+      <p>This follows whichever sentences you looked at last.</p>
+      <ol>
+        <li>
+          <h3>The sentence is chopped up</h3>
+          <p>Models read pieces of text called tokens, not whole sentences.</p>
+          <div id="tokens"></div>
+        </li>
+        <li>
+          <h3>The JEPA turns it into numbers</h3>
+          <p>
+            Every sentence becomes the same number of values, 768 in this model.
+            That list is its embedding. Pink is positive, navy is negative. No
+            single stripe means “cat”; the meaning is in the whole pattern.
+          </p>
+          <div id="numbers"></div>
+        </li>
+        <li>
+          <h3>The numbers are compared</h3>
+          <p id="compare"></p>
+        </li>
+        <li>
+          <h3>The scores become a map</h3>
+          <p>
+            We squash hundreds of numbers down to two, so dots can only be
+            roughly right. When the map and the score disagree, believe the
+            score.
+          </p>
+        </li>
+      </ol>
+
+      <h2>So what is a JEPA?</h2>
+      <p>
+        JEPA stands for Joint Embedding Predictive Architecture, an idea from
+        Yann LeCun. Show the model one view of something, and it learns to
+        predict the <em>embedding</em> of another view. It never has to recreate
+        the original, so it can ignore details that don't matter.
+      </p>
+      <p>
+        Think of describing a film to a friend. You give the gist, not every
+        frame.
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <td></td>
+              <th scope="col">A typical LLM</th>
+              <th scope="col">A JEPA</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Learns by predicting</th>
+              <td>The next token</td>
+              <td>The embedding of a missing or different view</td>
+            </tr>
+            <tr>
+              <th scope="row">Captures meaning?</th>
+              <td>Yes, along with exact wording</td>
+              <td>Yes, and it's free to ignore the wording</td>
+            </tr>
+            <tr>
+              <th scope="row">Gives you</th>
+              <td>Text</td>
+              <td>Numbers to compare, search or build on</td>
+            </tr>
+            <tr>
+              <th scope="row">Can chat?</th>
+              <td>Yes</td>
+              <td>No. That's why Jepper needs a script or an LLM</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        One catch: a JEPA could cheat by giving everything the same numbers,
+        since every prediction would then be right. This is called collapse, and
+        training has to prevent it.
+        <a href="https://arxiv.org/abs/2511.08544">LeJEPA</a> does it with a
+        rule called SIGReg, which keeps the embeddings spread out.
+      </p>
+
+      <h2>Where JEPAs are useful</h2>
+      <dl>
+        <dt>Understanding images</dt>
+        <dd>
+          <a href="https://arxiv.org/abs/2301.08243">I-JEPA</a> learns by
+          predicting hidden parts of a picture as embeddings, not pixels.
+        </dd>
+        <dt>Video and robots</dt>
+        <dd>
+          <a href="https://arxiv.org/abs/2506.09985">V-JEPA 2</a> learned from
+          over a million hours of video. A version given under 62 hours of robot
+          footage could plan how to pick up and place objects in labs it hadn't
+          seen.
+        </dd>
+        <dt>Searching by meaning</dt>
+        <dd>
+          The model on this page was built to
+          <a href="https://huggingface.co/galilai-group/platonic-search-photo"
+            >search photos using text</a
+          >, though it learned from text alone.
+        </dd>
+        <dt>Learning without labels</dt>
+        <dd>
+          You can train on raw data first, then add a small classifier using
+          whatever labels you have.
+        </dd>
+      </dl>
+      <p>
+        <strong>Reach for something else</strong> when you need written answers,
+        or when exact words matter, such as names, codes or legal terms. For
+        plain text search, compare it with an ordinary embedding model first.
+        Nothing on this page shows that a JEPA is better.
+      </p>
+
+      <h2>Read the scores carefully</h2>
+      <ul>
+        <li>Around 0 means unrelated. It doesn't mean opposite.</li>
+        <li>
+          There's no universal pass mark. In one small test of this model,
+          rewordings scored about 0.7 and unrelated sentences 0.12 or less.
+        </li>
+        <li>A score tells you that two sentences are close, not why.</li>
+      </ul>
+
+      <footer>
+        <p>
+          The model is the “wiki” text encoder from
+          <a href="https://huggingface.co/galilai-group/platonic-search-photo"
+            >platonic-search-photo</a
+          >
+          (MIT licence), described in
+          <a href="https://arxiv.org/abs/2611.41696">Platonic Reasoning</a> by
+          Randall Balestriero and Yann LeCun. It's compressed here to run in a
+          browser, so scores can differ slightly from the original. Jepper is
+          not affiliated with anyone.
+        </p>
+      </footer>
+    </article>
+    <script src="data.js"></script>
+    <script src="map.js"></script>
+    <script src="jepper.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
